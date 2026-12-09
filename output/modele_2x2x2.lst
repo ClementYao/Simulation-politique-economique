@@ -1,0 +1,1155 @@
+GAMS 52.5.0  9bc771bf Jan 28, 2026          WEX-WEI x86 64bit/MS Windows - 04/22/26 20:48:16 Page 1
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+C o m p i l a t i o n
+
+
+   1  * MODELE 2x2x2 AVEC TAXE A L'IMPORTATION
+   2   
+   3   
+   4   
+   5  SET I SECTEURS
+   6  /
+   7  AGR AGRICULTURE
+   8  IND INDUSTRIE
+   9  /
+  10  ;
+  11   
+  12  ALIAS(I,J);
+  13   
+  14  PARAMETER
+  15   
+  16  * PARAMETRES
+  17   
+  18  A(I)             Coeff d'echelle de la fonction de production
+  19  ALPHA(I)         Parametre de la fonction de production
+  20  BETHAC(I)        Ponderation indice de prix
+  21  B(I)             Propension marginale a consommer le bien i
+  22  CMIN(I)          Consommation minimale du bien i
+  23   
+  24  * VARIABLES INITIALES
+  25   
+  26  CO(I)            Consommation en bien i
+  27  CMO              Consommation totale des menages
+  28  EO               Taux de change numeraire
+  29  LSO              Offre de travail
+  30  KSO(I)           Offre de facteur specifique
+  31  PWO(I)           Prix mondiaux
+  32  EXO(I)           Exportations nettes
+  33  KO(I)            Demande initiale de facteur specifique
+  34  LO(I)            Demande initiale de travail
+  35  PCO(I)           Prix du bien i
+  36  PIBO             PIB initial
+  37  PINDEXO          Niveau general des prix initial
+  38  RO(I)            Taux de remuneration du facteur specifique
+  39  UO               Utilite sociale initiale
+  40  XSO(I)           Production initiale du secteur i
+  41  YMO              Revenu initial des menages
+  42  TO               Recettes fiscales initiales
+  43  GO               Transfert public initial
+  44  TXMO             Taxe a l'importation initiale
+  45  YR0              Revenu residuel initial
+  46  WO               Taux de salaire initial
+  47  ;
+  48   
+  49  * DONNEES DE BASE
+  50   
+  51  TABLE DP(*,I)
+  52                AGR      IND
+  53  XSO           1000     1000
+  54  RKO            200      750
+  55  EXO            500     -500
+  56  LO             800      750
+  57  KSO            500      750
+  58  ;
+  59   
+  60  * INITIALISATION DES PRIX ET VARIABLES EXOGENES
+  61   
+  62  WO          = 1 ;
+  63  EO          = 1 ;
+  64  TXMO        = 0.5 ;
+  65   
+  66  PWO(I)      = 1 ;
+  67   
+  68  PCO("AGR")  = EO*PWO("AGR") ;
+  69  PCO("IND")  = EO*PWO("IND")*(1+TXMO) ;
+  70   
+  71  * CALCUL DES VARIABLES INITIALES
+  72   
+  73  XSO(I)      = DP("XSO",I) ;
+  74  KSO(I)      = DP("KSO",I) ;
+  75  KO(I)       = KSO(I) ;
+  76  EXO(I)      = DP("EXO",I) ;
+  77  LO(I)       = DP("LO",I) ;
+  78   
+  79  CO(I)       = XSO(I) - EXO(I) ;
+  80   
+  81  CMO         = SUM(I,CO(I)*PCO(I)) ;
+  82  LSO         = SUM(I,LO(I)) ;
+  83  RO(I)       = DP("RKO",I)/KO(I) ;
+  84   
+  85  TO          = TXMO*EO*PWO("IND")*(-EXO("IND")) ;
+  86  GO          = TO ;
+  87   
+  88  YMO         = WO*LSO + SUM(I,RO(I)*KO(I)) + GO ;
+  89   
+  90  * CALCUL DES PARAMETRES DE LA FONCTION DE PRODUCTION
+  91   
+  92  ALPHA(I)    = (WO*LO(I))/(PCO(I)*XSO(I)) ;
+  93   
+  94  A(I)        = XSO(I)/((LO(I)**ALPHA(I))*(KO(I)**(1-ALPHA(I)))) ;
+  95   
+  96  PIBO        = SUM(I,PCO(I)*XSO(I)) ;
+  97   
+  98  * CALCUL DES PARAMETRES DE LA FONCTION DE CONSOMMATION
+  99   
+ 100  CMIN("AGR") = 250 ;
+ 101  CMIN("IND") = 500 ;
+ 102   
+ 103  YR0         = YMO - SUM(I,PCO(I)*CMIN(I)) ;
+ 104   
+ 105  B(I)        = (PCO(I)*(CO(I)-CMIN(I))) / YR0 ;
+ 106   
+ 107  UO          = ((CO("AGR")-CMIN("AGR"))**B("AGR"))
+ 108               *((CO("IND")-CMIN("IND"))**B("IND")) ;
+ 109   
+ 110  * PONDERATION DE L'INDICE DE PRIX
+ 111   
+ 112  BETHAC(I)   = CO(I)/SUM(J,CO(J)) ;
+ 113   
+ 114  PINDEXO     = SUM(I,BETHAC(I)*PCO(I)) ;
+ 115   
+ 116  VARIABLE
+ 117   
+ 118  * VARIABLES ENDOGENES
+ 119   
+ 120  C(I)            Consommation en bien i
+ 121  CM              Consommation totale des menages
+ 122  EX(I)           Exportations nettes
+ 123  K(I)            Demande de facteur capital
+ 124  L(I)            Demande de travail
+ 125  PC(I)           Prix du bien i
+ 126  PIB             PIB
+ 127  PINDEX          Niveau general des prix
+ 128  R(I)            Taux de remuneration du facteur capital
+ 129  T               Recettes fiscales
+ 130  G               Transfert public
+ 131  U               Utilite sociale
+ 132  XS(I)           Production du secteur i
+ 133  YM              Revenu des menages
+ 134  W               Taux de salaire
+ 135  TXM             Taxe a l'importation
+ 136  E               Taux de change
+ 137  LS              Offre de travail
+ 138  KS(I)           Offre de facteur capital fixee
+ 139  PW(I)           Prix mondiaux
+ 140   
+ 141  * VARIABLES DE VERIFICATION ET OBJECTIF
+ 142   
+ 143  OMEGA           Variable objectif
+ 144  WALRAS          Variable de verification
+ 145  ;
+ 146   
+ 147  EQUATIONS
+ 148   
+ 149  PRODU(I)        FONCTION DE PRODUCTION
+ 150  DEML(I)         DEMANDE DE TRAVAIL
+ 151  REMK(I)         REMUNERATION DU FACTEUR CAPITAL
+ 152  EQK(I)          EGALITE ENTRE DEMANDE ET OFFRE CAPITAL
+ 153  REVM            REVENU DES MENAGES
+ 154  RECETTE         RECETTES FISCALES
+ 155  BUDGETG         BUDGET PUBLIC
+ 156  CONSM           CONSOMMATION TOTALE DES MENAGES
+ 157  CONSB(I)        CONSOMMATION DES MENAGES PAR TYPE DE BIEN
+ 158  UTIL            CALCUL DU NIVEAU D'UTILITE
+ 159  PRIXVA          PRIX INTERIEUR AGRICULTURE
+ 160  PRIXVI          PRIX INTERIEUR INDUSTRIE
+ 161  EQBYS(I)        EQUILIBRE SUR LE MARCHE DES BIENS ET SERVICES
+ 162  EQBP            EQUILIBRE EXTERIEUR
+ 163  PIBRUT          CALCUL DU PIB
+ 164  INFLAT          NIVEAU GENERAL DES PRIX
+ 165  EQLS            EQUILIBRE SUR LE MARCHE DU TRAVAIL
+ 166  OBJ             FONCTION OBJECTIF
+ 167  ;
+ 168   
+ 169  PRODU(I)..
+ 170  XS(I) =E= A(I)*((L(I)**ALPHA(I))*(K(I)**(1-ALPHA(I)))) ;
+ 171   
+ 172  DEML(I)..
+ 173  L(I) =E= ALPHA(I)*PC(I)*XS(I)/W ;
+ 174   
+ 175  REMK(I)..
+ 176  R(I) =E= (1-ALPHA(I))*PC(I)*XS(I)/K(I) ;
+ 177   
+ 178  EQK(I)..
+ 179  K(I) =E= KS(I) ;
+ 180   
+ 181  REVM..
+ 182  YM =E= W*LS + SUM(I,R(I)*K(I)) + G ;
+ 183   
+ 184  RECETTE..
+ 185  T =E= TXM*E*PW("IND")*(-EX("IND")) ;
+ 186   
+ 187  BUDGETG..
+ 188  G =E= T ;
+ 189   
+ 190  CONSM..
+ 191  CM =E= YM ;
+ 192   
+ 193  CONSB(I)..
+ 194  PC(I)*C(I) =E= PC(I)*CMIN(I) + B(I)*(CM - SUM(J,PC(J)*CMIN(J))) ;
+ 195   
+ 196  UTIL..
+ 197  U =E= ((C("AGR")-CMIN("AGR"))**B("AGR"))
+ 198        *((C("IND")-CMIN("IND"))**B("IND")) ;
+ 199   
+ 200  PRIXVA..
+ 201  PC("AGR") =E= PW("AGR")*E ;
+ 202   
+ 203  PRIXVI..
+ 204  PC("IND") =E= PW("IND")*E*(1+TXM) ;
+ 205   
+ 206  EQBP..
+ 207  SUM(I,PW(I)*EX(I)) =E= WALRAS ;
+ 208   
+ 209  EQBYS(I)..
+ 210  XS(I) =E= C(I) + EX(I) ;
+ 211   
+ 212  PIBRUT..
+ 213  PIB =E= SUM(I,PC(I)*XS(I)) ;
+ 214   
+ 215  INFLAT..
+ 216  PINDEX =E= SUM(I,BETHAC(I)*PC(I)) ;
+ 217   
+ 218  EQLS..
+ 219  LS =E= SUM(I,L(I)) ;
+ 220   
+ 221  OBJ..
+ 222  OMEGA =E= 1000 ;
+ 223   
+ 224  * INITIALISATION DES VARIABLES ENDOGENES
+ 225   
+ 226  C.L(I)        = CO(I) ;
+ 227  CM.L          = CMO ;
+ 228  EX.L(I)       = EXO(I) ;
+ 229  K.L(I)        = KO(I) ;
+ 230  L.L(I)        = LO(I) ;
+ 231  PC.L(I)       = PCO(I) ;
+ 232  PIB.L         = PIBO ;
+ 233  PINDEX.L      = PINDEXO ;
+ 234  R.L(I)        = RO(I) ;
+ 235  T.L           = TO ;
+ 236  G.L           = GO ;
+ 237  U.L           = UO ;
+ 238  XS.L(I)       = XSO(I) ;
+ 239  YM.L          = YMO ;
+ 240  W.L           = WO ;
+ 241  TXM.L         = TXMO ;
+ 242  E.L           = EO ;
+ 243  LS.L          = LSO ;
+ 244  KS.L(I)       = KSO(I) ;
+ 245  PW.L(I)       = PWO(I) ;
+ 246  OMEGA.L       = 1000 ;
+ 247  WALRAS.L      = 0 ;
+ 248   
+ 249  * BOUCLAGE DU MODELE
+ 250   
+ 251  KS.FX(I)      = KSO(I) ;
+ 252  PW.FX(I)      = PWO(I) ;
+ 253  E.FX          = EO ;
+ 254   
+ 255  * SCENARIO DE SIMULATION : HAUSSE DE LA TAXE A L'IMPORTATION
+ 256   
+ 257  TXM.FX        = 0.7 ;
+ 258  LS.FX         = LSO ;
+ 259   
+ 260  MODEL STEP1 /ALL/ ;
+ 261   
+ 262  SOLVE STEP1 USING NLP MAXIMIZING OMEGA ;
+ 263   
+ 264  SET LIG1
+ 265  /
+ 266  LS
+ 267  E
+ 268  txm
+ 269  Y
+ 270  G
+ 271  K
+ 272  T
+ 273  U
+ 274  W
+ 275  WALRAS
+ 276  /
+ 277  ;
+ 278   
+ 279  SET LIG2
+ 280  /
+ 281  KS
+ 282  LS
+ 283  PW
+ 284  C
+ 285  ES
+ 286  L
+ 287  P
+ 288  R
+ 289  XS
+ 290  /
+ 291  ;
+ 292  SET COL
+ 293  /
+ 294  INI
+ 295  SIM
+ 296  TXVAR
+ 297  /
+ 298  ;
+ 299   
+ 300  PARAMETER
+ 301  RES1(LIG1,COL)
+ 302  RES2(LIG2,I,COL)
+ 303  ;
+ 304   
+ 305  RES1("LS","INI")     = LSO ;
+ 306  RES1("E","INI")      = EO ;
+ 307  RES1("txm","INI")    = TXMO ;
+ 308  RES1("Y","INI")      = YMO ;
+ 309  RES1("G","INI")      = GO ;
+ 310  RES1("K","INI")      = SUM(I,KSO(I)) ;
+ 311  RES1("T","INI")      = TO ;
+ 312  RES1("U","INI")      = UO ;
+ 313  RES1("W","INI")      = WO ;
+ 314  RES1("WALRAS","INI") = 0 ;
+ 315   
+ 316  RES1("LS","SIM")     = LS.L ;
+ 317  RES1("E","SIM")      = E.L ;
+ 318  RES1("txm","SIM")    = TXM.L ;
+ 319  RES1("Y","SIM")      = YM.L ;
+ 320  RES1("G","SIM")      = G.L ;
+ 321  RES1("K","SIM")      = SUM(I,KS.L(I)) ;
+ 322  RES1("T","SIM")      = T.L ;
+ 323  RES1("U","SIM")      = U.L ;
+ 324  RES1("W","SIM")      = W.L ;
+ 325  RES1("WALRAS","SIM") = WALRAS.L ;
+ 326   
+ 327  RES1("LS","TXVAR")  = (LS.L-LSO)/LSO ;
+ 328  RES1("E","TXVAR")   = (E.L-EO)/EO ;
+ 329  RES1("txm","TXVAR") = (TXM.L-TXMO)/TXMO ;
+ 330  RES1("Y","TXVAR")   = (YM.L-YMO)/YMO ;
+ 331  RES1("G","TXVAR")   = (G.L-GO)/GO ;
+ 332  RES1("K","TXVAR")   = 0 ;
+ 333  RES1("T","TXVAR")   = (T.L-TO)/TO ;
+ 334  RES1("U","TXVAR")   = (U.L-UO)/UO ;
+ 335  RES1("W","TXVAR")   = (W.L-WO)/WO ;
+ 336   
+ 337  RES2("KS",I,"INI") = KSO(I) ;
+ 338  RES2("PW",I,"INI") = PWO(I) ;
+ 339  RES2("C",I,"INI")  = CO(I) ;
+ 340  RES2("ES",I,"INI") = EXO(I) ;
+ 341  RES2("L",I,"INI")  = LO(I) ;
+ 342  RES2("P",I,"INI")  = PCO(I) ;
+ 343  RES2("R",I,"INI")  = RO(I) ;
+ 344  RES2("XS",I,"INI") = XSO(I) ;
+ 345  RES2("LS",I,"INI") = LSO ;
+ 346   
+ 347  RES2("KS",I,"SIM") = KS.L(I) ;
+ 348  RES2("PW",I,"SIM") = PW.L(I) ;
+ 349  RES2("C",I,"SIM")  = C.L(I) ;
+ 350  RES2("ES",I,"SIM") = EX.L(I) ;
+ 351  RES2("L",I,"SIM")  = L.L(I) ;
+ 352  RES2("P",I,"SIM")  = PC.L(I) ;
+ 353  RES2("R",I,"SIM")  = R.L(I) ;
+ 354  RES2("XS",I,"SIM") = XS.L(I) ;
+ 355  RES2("LS",I,"SIM") = LS.L ;
+ 356   
+ 357  RES2("KS",I,"TXVAR") = (KS.L(I)-KSO(I))/KSO(I) ;
+ 358  RES2("PW",I,"TXVAR") = (PW.L(I)-PWO(I))/PWO(I) ;
+ 359  RES2("C",I,"TXVAR")  = (C.L(I)-CO(I))/CO(I) ;
+ 360  RES2("ES",I,"TXVAR") = (EX.L(I)-EXO(I))/EXO(I) ;
+ 361  RES2("L",I,"TXVAR")  = (L.L(I)-LO(I))/LO(I) ;
+ 362  RES2("P",I,"TXVAR")  = (PC.L(I)-PCO(I))/PCO(I) ;
+ 363  RES2("R",I,"TXVAR")  = (R.L(I)-RO(I))/RO(I) ;
+ 364  RES2("XS",I,"TXVAR") = (XS.L(I)-XSO(I))/XSO(I) ;
+ 365  RES2("LS",I,"TXVAR") = (LS.L-LSO)/LSO ;
+ 366   
+ 367  DISPLAY
+ 368  A,
+ 369  ALPHA,
+ 370  BETHAC,
+ 371  B,
+ 372  CMIN,
+ 373  C.L,
+ 374  CM.L,
+ 375  LS.L,
+ 376  PW.L,
+ 377  EX.L,
+ 378  K.L,
+ 379  L.L,
+ 380  PC.L,
+ 381  PIB.L,
+ 382  PINDEX.L,
+ 383  R.L,
+ 384  T.L,
+ 385  G.L,
+ 386  U.L,
+ 387  XS.L,
+ 388  YM.L,
+ 389  W.L,
+ 390  TXM.L,
+ 391  WALRAS.L,
+ 392  RES1,
+ 393  RES2
+ 394  ;
+
+
+COMPILATION TIME     =        0.000 SECONDS      3 MB  52.5.0 9bc771bf WEX-WEI
+GAMS 52.5.0  9bc771bf Jan 28, 2026          WEX-WEI x86 64bit/MS Windows - 04/22/26 20:48:16 Page 2
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Equation Listing    SOLVE STEP1 Using NLP From line 262
+
+
+---- PRODU  =E=  FONCTION DE PRODUCTION
+
+PRODU(AGR)..  - (0.4)*K(AGR) - (1)*L(AGR) + XS(AGR) =E= 0 ; (LHS = 0)
+     
+PRODU(IND)..  - (0.666666666666667)*K(IND) - (0.666666666666667)*L(IND) + XS(IND) =E= 0 ; (LHS = 0)
+     
+
+---- DEML  =E=  DEMANDE DE TRAVAIL
+
+DEML(AGR)..  L(AGR) - (800)*PC(AGR) - (0.8)*XS(AGR) + (800)*W =E= 0 ; (LHS = 0)
+     
+DEML(IND)..  L(IND) - (500)*PC(IND) - (0.75)*XS(IND) + (750)*W =E= 0 ; (LHS = 0)
+     
+
+---- REMK  =E=  REMUNERATION DU FACTEUR CAPITAL
+
+REMK(AGR)..  (0.0008)*K(AGR) - (0.4)*PC(AGR) + R(AGR) - (0.0004)*XS(AGR) =E= 0 ; (LHS = 0)
+     
+REMK(IND)..  (0.00133333333333333)*K(IND) - (0.666666666666667)*PC(IND) + R(IND) - (0.001)*XS(IND) =E= 0 ; (LHS = 0)
+     
+
+---- EQK  =E=  EGALITE ENTRE DEMANDE ET OFFRE CAPITAL
+
+EQK(AGR)..  K(AGR) - KS(AGR) =E= 0 ; (LHS = 0)
+     
+EQK(IND)..  K(IND) - KS(IND) =E= 0 ; (LHS = 0)
+     
+
+---- REVM  =E=  REVENU DES MENAGES
+
+REVM..  - (0.4)*K(AGR) - (1)*K(IND) - (500)*R(AGR) - (750)*R(IND) - G + YM - (1550)*W - (1)*LS =E= 0 ; (LHS = 0)
+     
+
+---- RECETTE  =E=  RECETTES FISCALES
+
+RECETTE..  (0.7)*EX(IND) + T - (500)*TXM - (350)*E - (350)*PW(IND) =E= 0 ; (LHS = -100, INFES = 100 ****)
+     
+
+---- BUDGETG  =E=  BUDGET PUBLIC
+
+BUDGETG..  - T + G =E= 0 ; (LHS = 0)
+     
+
+---- CONSM  =E=  CONSOMMATION TOTALE DES MENAGES
+
+CONSM..  CM - YM =E= 0 ; (LHS = 0)
+     
+
+---- CONSB  =E=  CONSOMMATION DES MENAGES PAR TYPE DE BIEN
+
+CONSB(AGR)..  (1)*C(AGR) - 0.142857142857143*CM + (285.714285714286)*PC(AGR) + 71.4285714285714*PC(IND) =E= 0 ; (LHS = 0)
+     
+CONSB(IND)..  (1.5)*C(IND) - 0.857142857142857*CM + 214.285714285714*PC(AGR) + (1428.57142857143)*PC(IND) =E= 0 ; (LHS = 0)
+     
+
+---- UTIL  =E=  CALCUL DU NIVEAU D'UTILITE
+
+UTIL..  - (0.468763060575793)*C(AGR) - (0.70314459086369)*C(IND) + U =E= 0 ; (LHS = 0)
+     
+
+---- PRIXVA  =E=  PRIX INTERIEUR AGRICULTURE
+
+PRIXVA..  PC(AGR) - (1)*E - (1)*PW(AGR) =E= 0 ; (LHS = 0)
+     
+
+---- PRIXVI  =E=  PRIX INTERIEUR INDUSTRIE
+
+PRIXVI..  PC(IND) - (1)*TXM - (1.7)*E - (1.7)*PW(IND) =E= 0 ; (LHS = -0.2, INFES = 0.2 ****)
+     
+
+---- EQBYS  =E=  EQUILIBRE SUR LE MARCHE DES BIENS ET SERVICES
+
+EQBYS(AGR)..  - C(AGR) - EX(AGR) + XS(AGR) =E= 0 ; (LHS = 0)
+     
+EQBYS(IND)..  - C(IND) - EX(IND) + XS(IND) =E= 0 ; (LHS = 0)
+     
+
+---- EQBP  =E=  EQUILIBRE EXTERIEUR
+
+EQBP..  (1)*EX(AGR) + (1)*EX(IND) + (500)*PW(AGR) - (500)*PW(IND) - WALRAS =E= 0 ; (LHS = 0)
+     
+
+---- PIBRUT  =E=  CALCUL DU PIB
+
+PIBRUT..  - (1000)*PC(AGR) - (1000)*PC(IND) + PIB - (1)*XS(AGR) - (1.5)*XS(IND) =E= 0 ; (LHS = 0)
+     
+
+---- INFLAT  =E=  NIVEAU GENERAL DES PRIX
+
+INFLAT..  - 0.25*PC(AGR) - 0.75*PC(IND) + PINDEX =E= 0 ; (LHS = 0)
+     
+
+---- EQLS  =E=  EQUILIBRE SUR LE MARCHE DU TRAVAIL
+
+EQLS..  - L(AGR) - L(IND) + LS =E= 0 ; (LHS = 0)
+     
+
+---- OBJ  =E=  FONCTION OBJECTIF
+
+OBJ..  OMEGA =E= 1000 ; (LHS = 1000)
+     
+GAMS 52.5.0  9bc771bf Jan 28, 2026          WEX-WEI x86 64bit/MS Windows - 04/22/26 20:48:16 Page 3
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Column Listing      SOLVE STEP1 Using NLP From line 262
+
+
+---- C  Consommation en bien i
+
+C(AGR)
+                (.LO, .L, .UP, .M = -INF, 500, +INF, 0)
+       (1)      CONSB(AGR)
+      (-0.4688) UTIL
+       -1       EQBYS(AGR)
+
+C(IND)
+                (.LO, .L, .UP, .M = -INF, 1500, +INF, 0)
+       (1.5)    CONSB(IND)
+      (-0.7031) UTIL
+       -1       EQBYS(IND)
+
+
+---- CM  Consommation totale des menages
+
+CM
+                (.LO, .L, .UP, .M = -INF, 2750, +INF, 0)
+        1       CONSM
+       -0.1429  CONSB(AGR)
+       -0.8571  CONSB(IND)
+
+
+---- EX  Exportations nettes
+
+EX(AGR)
+                (.LO, .L, .UP, .M = -INF, 500, +INF, 0)
+       -1       EQBYS(AGR)
+       (1)      EQBP
+
+EX(IND)
+                (.LO, .L, .UP, .M = -INF, -500, +INF, 0)
+       (0.7)    RECETTE
+       -1       EQBYS(IND)
+       (1)      EQBP
+
+
+---- K  Demande de facteur capital
+
+K(AGR)
+                (.LO, .L, .UP, .M = -INF, 500, +INF, 0)
+      (-0.4)    PRODU(AGR)
+       (0.0008) REMK(AGR)
+        1       EQK(AGR)
+      (-0.4)    REVM
+
+K(IND)
+                (.LO, .L, .UP, .M = -INF, 750, +INF, 0)
+      (-0.6667) PRODU(IND)
+       (0.0013) REMK(IND)
+        1       EQK(IND)
+      (-1)      REVM
+
+
+---- L  Demande de travail
+
+L(AGR)
+                (.LO, .L, .UP, .M = -INF, 800, +INF, 0)
+      (-1)      PRODU(AGR)
+        1       DEML(AGR)
+       -1       EQLS
+
+L(IND)
+                (.LO, .L, .UP, .M = -INF, 750, +INF, 0)
+      (-0.6667) PRODU(IND)
+        1       DEML(IND)
+       -1       EQLS
+
+
+---- PC  Prix du bien i
+
+PC(AGR)
+                (.LO, .L, .UP, .M = -INF, 1, +INF, 0)
+    (-800)      DEML(AGR)
+      (-0.4)    REMK(AGR)
+     (285.7143) CONSB(AGR)
+      214.2857  CONSB(IND)
+        1       PRIXVA
+   (-1000)      PIBRUT
+       -0.25    INFLAT
+
+PC(IND)
+                (.LO, .L, .UP, .M = -INF, 1.5, +INF, 0)
+    (-500)      DEML(IND)
+      (-0.6667) REMK(IND)
+       71.4286  CONSB(AGR)
+    (1428.5714) CONSB(IND)
+        1       PRIXVI
+   (-1000)      PIBRUT
+       -0.75    INFLAT
+
+
+---- PIB  PIB
+
+PIB
+                (.LO, .L, .UP, .M = -INF, 2500, +INF, 0)
+        1       PIBRUT
+
+
+---- PINDEX  Niveau general des prix
+
+PINDEX
+                (.LO, .L, .UP, .M = -INF, 1.375, +INF, 0)
+        1       INFLAT
+
+
+---- R  Taux de remuneration du facteur capital
+
+R(AGR)
+                (.LO, .L, .UP, .M = -INF, 0.4, +INF, 0)
+        1       REMK(AGR)
+    (-500)      REVM
+
+R(IND)
+                (.LO, .L, .UP, .M = -INF, 1, +INF, 0)
+        1       REMK(IND)
+    (-750)      REVM
+
+
+---- T  Recettes fiscales
+
+T
+                (.LO, .L, .UP, .M = -INF, 250, +INF, 0)
+        1       RECETTE
+       -1       BUDGETG
+
+
+---- G  Transfert public
+
+G
+                (.LO, .L, .UP, .M = -INF, 250, +INF, 0)
+       -1       REVM
+        1       BUDGETG
+
+
+---- U  Utilite sociale
+
+U
+                (.LO, .L, .UP, .M = -INF, 820.335356007638, +INF, 0)
+        1       UTIL
+
+
+---- XS  Production du secteur i
+
+XS(AGR)
+                (.LO, .L, .UP, .M = -INF, 1000, +INF, 0)
+        1       PRODU(AGR)
+      (-0.8)    DEML(AGR)
+      (-0.0004) REMK(AGR)
+        1       EQBYS(AGR)
+      (-1)      PIBRUT
+
+XS(IND)
+                (.LO, .L, .UP, .M = -INF, 1000, +INF, 0)
+        1       PRODU(IND)
+      (-0.75)   DEML(IND)
+      (-0.001)  REMK(IND)
+        1       EQBYS(IND)
+      (-1.5)    PIBRUT
+
+
+---- YM  Revenu des menages
+
+YM
+                (.LO, .L, .UP, .M = -INF, 2750, +INF, 0)
+        1       REVM
+       -1       CONSM
+
+
+---- W  Taux de salaire
+
+W
+                (.LO, .L, .UP, .M = -INF, 1, +INF, 0)
+     (800)      DEML(AGR)
+     (750)      DEML(IND)
+   (-1550)      REVM
+
+
+---- TXM  Taxe a l'importation
+
+TXM
+                (.LO, .L, .UP, .M = 0.7, 0.7, 0.7, 0)
+    (-500)      RECETTE
+      (-1)      PRIXVI
+
+
+---- E  Taux de change
+
+E
+                (.LO, .L, .UP, .M = 1, 1, 1, 0)
+    (-350)      RECETTE
+      (-1)      PRIXVA
+      (-1.7)    PRIXVI
+
+
+---- LS  Offre de travail
+
+LS
+                (.LO, .L, .UP, .M = 1550, 1550, 1550, 0)
+      (-1)      REVM
+        1       EQLS
+
+
+---- KS  Offre de facteur capital fixee
+
+KS(AGR)
+                (.LO, .L, .UP, .M = 500, 500, 500, 0)
+       -1       EQK(AGR)
+
+KS(IND)
+                (.LO, .L, .UP, .M = 750, 750, 750, 0)
+       -1       EQK(IND)
+
+
+---- PW  Prix mondiaux
+
+PW(AGR)
+                (.LO, .L, .UP, .M = 1, 1, 1, 0)
+      (-1)      PRIXVA
+     (500)      EQBP
+
+PW(IND)
+                (.LO, .L, .UP, .M = 1, 1, 1, 0)
+    (-350)      RECETTE
+      (-1.7)    PRIXVI
+    (-500)      EQBP
+
+
+---- OMEGA  Variable objectif
+
+OMEGA
+                (.LO, .L, .UP, .M = -INF, 1000, +INF, 0)
+        1       OBJ
+
+
+---- WALRAS  Variable de verification
+
+WALRAS
+                (.LO, .L, .UP, .M = -INF, 0, +INF, 0)
+       -1       EQBP
+
+GAMS 52.5.0  9bc771bf Jan 28, 2026          WEX-WEI x86 64bit/MS Windows - 04/22/26 20:48:16 Page 4
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Range Statistics    SOLVE STEP1 Using NLP From line 262
+
+
+RANGE STATISTICS (ABSOLUTE NON-ZERO FINITE VALUES)
+
+RHS       [min, max] : [ 1.000E+03, 1.000E+03] - Zero values observed as well
+Bound     [min, max] : [ 7.000E-01, 1.550E+03]
+Matrix    [min, max] : [ 4.000E-04, 1.550E+03]
+
+GAMS 52.5.0  9bc771bf Jan 28, 2026          WEX-WEI x86 64bit/MS Windows - 04/22/26 20:48:16 Page 5
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Model Statistics    SOLVE STEP1 Using NLP From line 262
+
+
+MODEL STATISTICS
+
+BLOCKS OF EQUATIONS          18     SINGLE EQUATIONS           24
+BLOCKS OF VARIABLES          22     SINGLE VARIABLES           31
+NON ZERO ELEMENTS            84     NON LINEAR N-Z             45
+CODE LENGTH                 125     CONSTANT POOL              26
+
+
+GENERATION TIME      =        0.015 SECONDS      4 MB  52.5.0 9bc771bf WEX-WEI
+GAMS 52.5.0  9bc771bf Jan 28, 2026          WEX-WEI x86 64bit/MS Windows - 04/22/26 20:48:16 Page 6
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Solution Report     SOLVE STEP1 Using NLP From line 262
+
+
+               S O L V E      S U M M A R Y
+
+     MODEL   STEP1               OBJECTIVE  OMEGA
+     TYPE    NLP                 DIRECTION  MAXIMIZE
+     SOLVER  CONOPT              FROM LINE  262
+
+**** SOLVER STATUS     1 Normal Completion
+**** MODEL STATUS      2 Locally Optimal
+**** OBJECTIVE VALUE             1000.0000
+
+ RESOURCE USAGE, LIMIT          0.031 10000000000.000
+ ITERATION COUNT, LIMIT         6    2147483647
+ EVALUATION ERRORS              0             0
+--- *** This solver runs with a demo license. No commercial use.
+ 
+ 
+    C O N O P T   version 4.39.0
+    Copyright (C) GAMS Software GmbH
+                  GAMS Development Corporation
+ 
+    Will use up to 4 threads.
+ 
+ 
+    The user model has 24 constraints and 31 variables
+    with 84 Jacobian elements, 45 of which are nonlinear.
+ 
+    The pre-triangular part of the model has 6 constraints and 13 variables.
+    The post-triangular part of the model has 4 constraints and variables.
+ 
+    Preprocessed model has 14 constraints and 14 variables
+    with 34 Jacobian elements, 14 of which are nonlinear.
+ 
+ ** Optimal solution. Reduced gradient less than tolerance.
+ 
+ 
+ CONOPT time Total                            0.001 seconds
+   of which: Function evaluations             0.000 =  0.0%
+             1st Derivative evaluations       0.000 =  0.0%
+             Interval derivative evals        0.000 =  0.0%
+ 
+
+---- EQU PRODU  FONCTION DE PRODUCTION
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR          .              .              .             EPS         
+IND          .              .              .             EPS         
+
+---- EQU DEML  DEMANDE DE TRAVAIL
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR          .              .              .             EPS         
+IND          .              .              .             EPS         
+
+---- EQU REMK  REMUNERATION DU FACTEUR CAPITAL
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR          .              .              .             EPS         
+IND          .              .              .             EPS         
+
+---- EQU EQK  EGALITE ENTRE DEMANDE ET OFFRE CAPITAL
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR          .              .              .             EPS         
+IND          .              .              .             EPS         
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- EQU REVM                .              .              .             EPS         
+---- EQU RECETTE             .              .              .             EPS         
+---- EQU BUDGETG             .              .              .             EPS         
+---- EQU CONSM               .              .              .             EPS         
+
+  REVM  REVENU DES MENAGES
+  RECETTE  RECETTES FISCALES
+  BUDGETG  BUDGET PUBLIC
+  CONSM  CONSOMMATION TOTALE DES MENAGES
+
+---- EQU CONSB  CONSOMMATION DES MENAGES PAR TYPE DE BIEN
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR          .              .              .             EPS         
+IND          .              .              .             EPS         
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- EQU UTIL                .              .              .             EPS         
+---- EQU PRIXVA              .              .              .             EPS         
+---- EQU PRIXVI              .              .              .             EPS         
+
+  UTIL  CALCUL DU NIVEAU D'UTILITE
+  PRIXVA  PRIX INTERIEUR AGRICULTURE
+  PRIXVI  PRIX INTERIEUR INDUSTRIE
+
+---- EQU EQBYS  EQUILIBRE SUR LE MARCHE DES BIENS ET SERVICES
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR          .              .              .             EPS         
+IND          .              .              .             EPS         
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- EQU EQBP                .              .              .             EPS         
+---- EQU PIBRUT              .              .              .             EPS         
+---- EQU INFLAT              .              .              .             EPS         
+---- EQU EQLS                .              .              .             EPS         
+---- EQU OBJ             1000.0000      1000.0000      1000.0000         1.0000      
+
+  EQBP  EQUILIBRE EXTERIEUR
+  PIBRUT  CALCUL DU PIB
+  INFLAT  NIVEAU GENERAL DES PRIX
+  EQLS  EQUILIBRE SUR LE MARCHE DU TRAVAIL
+  OBJ  FONCTION OBJECTIF
+
+---- VAR C  Consommation en bien i
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR        -INF          514.0853        +INF             .          
+IND        -INF         1432.0657        +INF             .          
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- VAR CM                -INF         2948.5969        +INF             .          
+
+  CM  Consommation totale des menages
+
+---- VAR EX  Exportations nettes
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR        -INF          341.9348        +INF             .          
+IND        -INF         -341.9348        +INF             .          
+
+---- VAR K  Demande de facteur capital
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR        -INF          500.0000        +INF             .          
+IND        -INF          750.0000        +INF             .          
+
+---- VAR L  Demande de travail
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR        -INF          658.7110        +INF             .          
+IND        -INF          891.2890        +INF             .          
+
+---- VAR PC  Prix du bien i
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR        -INF            1.0000        +INF             .          
+IND        -INF            1.7000        +INF             .          
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- VAR PIB               -INF         2709.2426        +INF             .          
+---- VAR PINDEX            -INF            1.5250        +INF             .          
+
+  PIB  PIB
+  PINDEX  Niveau general des prix
+
+---- VAR R  Taux de remuneration du facteur capital
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR        -INF            0.3424        +INF             .          
+IND        -INF            1.2355        +INF             .          
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- VAR T                 -INF          239.3543        +INF             .          
+---- VAR G                 -INF          239.3543        +INF             .          
+---- VAR U                 -INF          778.4009        +INF             .          
+
+  T  Recettes fiscales
+  G  Transfert public
+  U  Utilite sociale
+
+---- VAR XS  Production du secteur i
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR        -INF          856.0200        +INF             .          
+IND        -INF         1090.1309        +INF             .          
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- VAR YM                -INF         2948.5969        +INF             .          
+---- VAR W                 -INF            1.0396        +INF             .          
+---- VAR TXM                0.7000         0.7000         0.7000         EPS         
+---- VAR E                  1.0000         1.0000         1.0000         EPS         
+---- VAR LS              1550.0000      1550.0000      1550.0000         EPS         
+
+  YM  Revenu des menages
+  W  Taux de salaire
+  TXM  Taxe a l'importation
+  E  Taux de change
+  LS  Offre de travail
+
+---- VAR KS  Offre de facteur capital fixee
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR       500.0000       500.0000       500.0000         EPS         
+IND       750.0000       750.0000       750.0000         EPS         
+
+---- VAR PW  Prix mondiaux
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+AGR         1.0000         1.0000         1.0000         EPS         
+IND         1.0000         1.0000         1.0000         EPS         
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- VAR OMEGA             -INF         1000.0000        +INF             .          
+---- VAR WALRAS            -INF      1.198828E-10        +INF             .          
+
+  OMEGA  Variable objectif
+  WALRAS  Variable de verification
+
+
+**** REPORT SUMMARY :        0     NONOPT
+                             0 INFEASIBLE
+                             0  UNBOUNDED
+                             0     ERRORS
+GAMS 52.5.0  9bc771bf Jan 28, 2026          WEX-WEI x86 64bit/MS Windows - 04/22/26 20:48:16 Page 7
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+E x e c u t i o n
+
+
+----    368 PARAMETER A  Coeff d'echelle de la fonction de production
+
+AGR 1.373,    IND 1.333
+
+
+----    368 PARAMETER ALPHA  Parametre de la fonction de production
+
+AGR 0.800,    IND 0.500
+
+
+----    368 PARAMETER BETHAC  Ponderation indice de prix
+
+AGR 0.250,    IND 0.750
+
+
+----    368 PARAMETER B  Propension marginale a consommer le bien i
+
+AGR 0.143,    IND 0.857
+
+
+----    368 PARAMETER CMIN  Consommation minimale du bien i
+
+AGR 250.000,    IND 500.000
+
+
+----    368 VARIABLE C.L  Consommation en bien i
+
+AGR  514.085,    IND 1432.066
+
+
+----    368 VARIABLE CM.L                  =     2948.597  Consommation totale des menages
+            VARIABLE LS.L                  =     1550.000  Offre de travail
+
+----    368 VARIABLE PW.L  Prix mondiaux
+
+AGR 1.000,    IND 1.000
+
+
+----    368 VARIABLE EX.L  Exportations nettes
+
+AGR  341.935,    IND -341.935
+
+
+----    368 VARIABLE K.L  Demande de facteur capital
+
+AGR 500.000,    IND 750.000
+
+
+----    368 VARIABLE L.L  Demande de travail
+
+AGR 658.711,    IND 891.289
+
+
+----    368 VARIABLE PC.L  Prix du bien i
+
+AGR 1.000,    IND 1.700
+
+
+----    368 VARIABLE PIB.L                 =     2709.243  PIB
+            VARIABLE PINDEX.L              =        1.525  Niveau general des prix
+
+----    368 VARIABLE R.L  Taux de remuneration du facteur capital
+
+AGR 0.342,    IND 1.235
+
+
+----    368 VARIABLE T.L                   =      239.354  Recettes fiscales
+            VARIABLE G.L                   =      239.354  Transfert public
+            VARIABLE U.L                   =      778.401  Utilite sociale
+
+----    368 VARIABLE XS.L  Production du secteur i
+
+AGR  856.020,    IND 1090.131
+
+
+----    368 VARIABLE YM.L                  =     2948.597  Revenu des menages
+            VARIABLE W.L                   =        1.040  Taux de salaire
+            VARIABLE TXM.L                 =        0.700  Taxe a l'importation
+            VARIABLE WALRAS.L              =  1.19883E-10  Variable de verification
+
+----    368 PARAMETER RES1  
+
+               INI         SIM       TXVAR
+
+LS        1550.000    1550.000
+E            1.000       1.000
+txm          0.500       0.700       0.400
+Y         2750.000    2948.597       0.072
+G          250.000     239.354      -0.043
+K         1250.000    1250.000
+T          250.000     239.354      -0.043
+U          820.335     778.401      -0.051
+W            1.000       1.040       0.040
+WALRAS             1.19883E-10
+
+
+----    368 PARAMETER RES2  
+
+               INI         SIM       TXVAR
+
+LS.AGR    1550.000    1550.000
+LS.IND    1550.000    1550.000
+KS.AGR     500.000     500.000
+KS.IND     750.000     750.000
+PW.AGR       1.000       1.000
+PW.IND       1.000       1.000
+C .AGR     500.000     514.085       0.028
+C .IND    1500.000    1432.066      -0.045
+ES.AGR     500.000     341.935      -0.316
+ES.IND    -500.000    -341.935      -0.316
+L .AGR     800.000     658.711      -0.177
+L .IND     750.000     891.289       0.188
+P .AGR       1.000       1.000
+P .IND       1.500       1.700       0.133
+R .AGR       0.400       0.342      -0.144
+R .IND       1.000       1.235       0.235
+XS.AGR    1000.000     856.020      -0.144
+XS.IND    1000.000    1090.131       0.090
+
+
+
+EXECUTION TIME       =        0.109 SECONDS      4 MB  52.5.0 9bc771bf WEX-WEI
+
+
+USER: GAMS Demo, for EULA and demo limitations see   G251112+0003Cc-GEN
+      https://www.gams.com/latest/docs/UG%5FLicense.html         DC0000
+
+
+**** FILE SUMMARY
+
+Input      CHEMIN\VERS\modele_2x2x2.gms
+Output     CHEMIN\VERS\modele_2x2x2.lst
